@@ -26,14 +26,26 @@ redis.once("ready", () => {
 })
 
 app.post("/users", async (req, res) => {
-    const newUser = new user
-    res.json({ newUser })
-})
+    const { name, email } = req.body;
+    const newUser = await user.create({ name, email });
+    res.status(201).json({ newUser });
+});
 
 app.get("/users/:id", async (req, res) => {
-    const users = await user.findOne({ id: req.params.id })
-    res.json({ users })
+
+    const userFromCache = await redis.get(`user:${req.params.id}`)
+
+    if (userFromCache) return res.json({
+        message: " data from cache",
+        data: JSON.parse(userFromCache)
+    })
+    console.log("CACHE MISS");
+    const users = await user.findById(req.params.id)
+    await redis.set(`user:${req.params.id}`, JSON.stringify(users), "EX", 60)
+
+    res.json({ message: "data from db", user: users })
 })
+
 
 app.listen(3000, () => {
     console.log("server is running on port 3000")
