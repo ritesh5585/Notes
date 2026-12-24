@@ -1,5 +1,12 @@
 import app from "./app/app.js";
+import connectToDb from "./config/db.js";
+import logger from "./logger/logger.js";
+import "./config/redis.js";
 
-app.listen(3000, ()=>{
-    console.log("server is running on port 3000")
-})
+const port = 3000;
+
+await connectToDb();
+
+app.listen(port, () => {
+  logger.info({ port }, "Server is running");
+});
